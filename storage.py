@@ -7,7 +7,7 @@ from google.cloud import firestore
 from google.cloud.firestore_v1 import LastUpdateOption
 from google.cloud.firestore_v1.base_query import FieldFilter
 
-from feeds import identities
+from feeds import ISSUE_DESCRIPTION, identities
 
 IO = {"timeout": 5, "retry": None}
 
@@ -69,6 +69,8 @@ async def save_paper(db, paper, source, seen_at):
             if previous is None:
                 batch.create(alias, {"paper_id": paper_id})
         missing = {key: val for key, val in paper.items() if val and not stored.get(key)}
+        if paper["abstract"] and ISSUE_DESCRIPTION.fullmatch(stored.get("abstract") or ""):
+            missing["abstract"] = paper["abstract"]
         if not snapshot.exists:
             batch.create(ref, {**paper, "first_seen": seen_at})
         elif missing:

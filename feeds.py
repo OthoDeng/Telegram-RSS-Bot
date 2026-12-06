@@ -19,6 +19,8 @@ ADMIN = re.compile(
     r"table of contents|masthead|submission guidelines)\b", re.I,
 )
 TRACKERS = {"fbclid", "gclid", "mc_cid", "mc_eid"}
+ISSUE_DESCRIPTION = re.compile(r"^[^\n]+,\s*Volume\s+\d+\s*,\s*Issue\s+[^,]+(?:,\s*[^,]+)?\.?$", re.I)
+ABSTRACT_HEADING = re.compile(r"^Abstract(?:\s+|:\s*)", re.I)
 
 
 def web_url(value):
@@ -129,6 +131,18 @@ def plain_html(value):
     return BeautifulSoup(value, "html.parser").get_text(" ", strip=True)
 
 
+def article_abstract(entry):
+    summary = plain_html(entry.get("summary") or "")
+    content = [plain_html(item.get("value", "")) for item in entry.get("content", [])]
+    for text in content:
+        if ABSTRACT_HEADING.match(text):
+            return ABSTRACT_HEADING.sub("", text, count=1).strip()
+    for text in (summary, plain_html(entry.get("prism_teaser") or ""), *content):
+        if text and not ISSUE_DESCRIPTION.fullmatch(text):
+            return ABSTRACT_HEADING.sub("", text, count=1).strip()
+    return ""
+
+
 def parse_feed(body, url):
     feed = feedparser.parse(body, response_headers={"content-location": url})
     if not feed.version or (feed.bozo and not feed.entries):
@@ -155,13 +169,9 @@ def parse_feed(body, url):
             continue
         date = entry.get("published_parsed") or entry.get("prism_publicationdate_parsed")
         updated = date or entry.get("updated_parsed")
-        abstract = entry.get("summary") or entry.get("prism_teaser") or ""
-        content = entry.get("content") or []
-        if not abstract and content:
-            abstract = content[0].get("value", "")
         authors = [plain_html(person.get("name", ""))[:100] for person in entry.get("authors", [])[:24]]
         papers.append({
-            "title": title, "abstract": plain_html(abstract)[:6000],
+            "title": title, "abstract": article_abstract(entry)[:6000],
             "authors": [name for name in authors if name], "journal": journal,
             "doi": doi, "guid": guid, "url": link, "canonical": canonical,
             "published_at": datetime.fromtimestamp(timegm(date), UTC) if date else None,

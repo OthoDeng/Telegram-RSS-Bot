@@ -43,6 +43,19 @@ class Frame(BaseModel):
     choices: list[Choice]
 
 
+class CompletionChoice(BaseModel):
+    message: Delta
+    finish_reason: str
+
+
+class Completion(BaseModel):
+    choices: list[CompletionChoice]
+
+
+class InvalidAnalysis(ValueError):
+    pass
+
+
 def load_vocab():
     vocab = yaml.safe_load(Path(__file__).with_name("tags.yaml").read_text(encoding="utf-8"))
     terms = [key for facet in FACETS for key in vocab[facet]]
@@ -56,10 +69,12 @@ def load_vocab():
 
 
 def parse_analysis(text, paper, vocab):
+    if not text.strip():
+        raise InvalidAnalysis("empty response content")
     parsed = Analysis.model_validate_json(text)
     has_abstract = bool(paper["abstract"])
     if not parsed.title_zh.strip() or (has_abstract and not parsed.summary.strip()):
-        raise ValueError("Missing translated title or summary")
+        raise InvalidAnalysis("missing translated title or summary")
     names = {key.casefold(): key for facet in FACETS for key in vocab[facet]}
     names.update({alias.casefold(): term for alias, term in vocab["aliases"].items()})
     tags = {facet: [] for facet in FACETS}
@@ -110,13 +125,10 @@ class DeepSeek:
         )
 
     async def analyze(self, paper, preview=None):
-        reasoning = ""
-        chunks = []
-        finish = None
         payload = {
-            "model": self.model, "stream": True, "response_format": {"type": "json_object"},
+            "model": self.model, "response_format": {"type": "json_object"},
             "thinking": {"type": self.thinking},
-            "max_tokens": 2400 if self.thinking == "enabled" else 900,
+            "max_tokens": 3200 if self.thinking == "enabled" else 1500,
             "messages": [
                 {"role": "system", "content": self.system},
                 {"role": "user", "content": json.dumps({
@@ -125,23 +137,45 @@ class DeepSeek:
             ],
         }
         try:
-            async with asyncio.timeout(25), aconnect_sse(
-                self.client, "POST", self.url, headers=self.headers, json=payload,
-            ) as response:
-                response.response.raise_for_status()
-                async for event in response.aiter_sse():
-                    if event.data == "[DONE]":
-                        break
-                    for choice in Frame.model_validate_json(event.data).choices:
-                        if choice.delta.reasoning_content and preview and self.thinking == "enabled":
-                            reasoning = (reasoning + choice.delta.reasoning_content)[-900:]
-                            await preview("DeepSeek 正在分析论文…\n\n" + reasoning)
-                        if choice.delta.content:
-                            chunks.append(choice.delta.content)
-                        finish = choice.finish_reason or finish
+            async with asyncio.timeout(25):
+                if preview and self.thinking == "enabled":
+                    text, finish = await self.stream(payload, preview)
+                else:
+                    response = await self.client.post(self.url, headers=self.headers, json=payload)
+                    response.raise_for_status()
+                    completion = Completion.model_validate_json(response.content)
+                    if not completion.choices:
+                        raise InvalidAnalysis("no choices returned")
+                    choice = completion.choices[0]
+                    text, finish = choice.message.content or "", choice.finish_reason
                 if finish != "stop":
-                    raise ValueError("Incomplete DeepSeek response")
-            return parse_analysis("".join(chunks), paper, self.vocab)
-        except (httpx.HTTPError, SSEError, TimeoutError, ValueError, ValidationError) as exc:
+                    reason = finish if finish in {"length", "content_filter", "insufficient_system_resource"} else "unknown"
+                    raise InvalidAnalysis(f"unexpected finish reason: {reason}")
+            return parse_analysis(text, paper, self.vocab)
+        except InvalidAnalysis as exc:
+            LOG.warning("DeepSeek analysis unavailable: %s", exc)
+        except httpx.HTTPStatusError as exc:
+            LOG.warning("DeepSeek analysis unavailable: HTTP %d", exc.response.status_code)
+        except (httpx.HTTPError, SSEError, TimeoutError, ValidationError) as exc:
             LOG.warning("DeepSeek analysis unavailable: %s", type(exc).__name__)
-            return None
+        return None
+
+    async def stream(self, payload, preview):
+        reasoning = ""
+        chunks = []
+        finish = None
+        async with aconnect_sse(
+            self.client, "POST", self.url, headers=self.headers, json={**payload, "stream": True},
+        ) as response:
+            response.response.raise_for_status()
+            async for event in response.aiter_sse():
+                if event.data == "[DONE]":
+                    break
+                for choice in Frame.model_validate_json(event.data).choices:
+                    if choice.delta.reasoning_content:
+                        reasoning = (reasoning + choice.delta.reasoning_content)[-900:]
+                        await preview("DeepSeek 正在分析论文…\n\n" + reasoning)
+                    if choice.delta.content:
+                        chunks.append(choice.delta.content)
+                    finish = choice.finish_reason or finish
+        return "".join(chunks), finish

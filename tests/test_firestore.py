@@ -46,6 +46,14 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(paper.get("doi"), "10.1234/abc")
         self.assertEqual(paper.get("abstract"), "Water loss from soil.")
 
+    async def test_replaces_cached_issue_description(self):
+        paper, = parse_feed(RSS, "https://example.org/feed")
+        old = {**paper, "abstract": "Water Resources Research, Volume 62, Issue 12, December 2026."}
+        paper_id = await save_paper(self.db, old, "rss", datetime.now(UTC))
+        self.assertEqual(await save_paper(self.db, paper, "rss", datetime.now(UTC)), paper_id)
+        saved = await self.db.collection("rss_bot_papers").document(paper_id).get()
+        self.assertEqual(saved.get("abstract"), "Water loss from soil.")
+
     async def test_concurrent_delivery_claim_and_index(self):
         ref = self.user.collection("papers").document("entry")
         results = await asyncio.gather(*(claim(ref, 60) for _ in range(2)))

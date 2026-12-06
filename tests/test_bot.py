@@ -11,7 +11,7 @@ from telegram import Update
 
 from ai import DeepSeek, EXAMPLE, load_vocab, parse_analysis
 from app import app, candidate_ids, search_terms
-from feeds import PublicResolver, fetch_feed, format_paper, identities, parse_feed, web_url
+from feeds import PublicResolver, article_abstract, fetch_feed, format_paper, identities, parse_feed, web_url
 
 RSS = b"""
 <rss version="2.0" xmlns:prism="http://prismstandard.org/namespaces/basic/2.0/">
@@ -44,6 +44,17 @@ class PaperTests(unittest.TestCase):
         self.assertEqual(self.paper["canonical"], "https://example.org/paper?a=1")
         self.assertEqual(self.paper["abstract"], "Water loss from soil.")
         self.assertEqual(self.paper["journal"], "Journal & Hydrology")
+
+    def test_wiley_issue_description_does_not_hide_abstract(self):
+        feed = RSS.replace(
+            b"<description>Water loss from soil.</description>",
+            b"<description>Water Resources Research, Volume 62, Issue 12, December 2026.</description>"
+            b'<content:encoded xmlns:content="http://purl.org/rss/1.0/modules/content/">'
+            b'<![CDATA[<h2>Abstract</h2><p>Water loss from soil.</p>]]></content:encoded>',
+        )
+        paper, = parse_feed(feed, "https://example.org/journal.rss")
+        self.assertEqual(paper["abstract"], "Water loss from soil.")
+        self.assertEqual(article_abstract({"summary": "Journal, Volume 62, Issue 12, December 2026."}), "")
 
     def test_doi_priority_and_search(self):
         atom, = parse_feed(ATOM, "https://example.net/journal.atom")
