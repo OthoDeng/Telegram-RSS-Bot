@@ -1,0 +1,114 @@
+domain:
+  Hydrology: Water movement and storage across the land surface and subsurface.
+  AtmosphericScience: Atmospheric composition, dynamics, clouds, and weather.
+  ClimateScience: Climate variability, long-term forcing, and climate response.
+  EarthSystemScience: Coupled Earth system components and feedbacks.
+  AgriculturalScience: Crops, agricultural management, and production.
+  Ecology: Ecosystems, populations, and organism–environment interactions.
+  EnvironmentalScience: Pollution, environmental quality, and impacts.
+  Oceanography: Marine circulation, properties, and ocean dynamics.
+  CryosphereScience: Snow, permafrost, sea ice, glaciers, and ice sheets.
+  Geodesy: Earth's shape, gravity field, rotation, and deformation.
+  Geomorphology: Landforms and the processes that govern their evolution.
+topic:
+  Drought: Sustained water deficits, including meteorological, agricultural, or hydrological drought.
+  Flood: Overbank flow, inundation, or unusually high discharge.
+  ClimateChange: Persistent changes in the climate distribution or their effects.
+  CompoundExtremes: Interacting or dependent drivers or hazards, not merely multiple events.
+  ExtremePrecipitation: Unusually intense or persistent rainfall or snowfall.
+  Heatwave: An unusually hot episode defined by duration and threshold.
+  ClimateRisk: Exposure, vulnerability, or impacts associated with climate hazards.
+  WaterResources: Water supply, allocation, quality, management, or security.
+  FoodSecurity: Availability, access, stability, or utilization of food.
+  CropYield: Crop productivity or harvested yield.
+  LandUseChange: Land use or land cover transitions and their effects.
+  Wildfire: Wildland fire occurrence, spread, effects, or recovery.
+  SeaLevelRise: Long-term global or regional change in sea level.
+  ClimateAdaptation: Interventions that reduce vulnerability to climate impacts.
+  Biodiversity: Species, genetic, or ecosystem diversity.
+  Irrigation: Water application to crops and its hydrological effects.
+process:
+  Precipitation: Rainfall or snowfall and associated fluxes.
+  Evapotranspiration: Combined evaporation and plant transpiration.
+  SoilMoisture: Water content in soil.
+  Groundwater: Water below the water table or its storage and recharge.
+  TerrestrialWaterStorage: Total continental water storage across components.
+  Runoff: Water leaving land as surface or subsurface runoff.
+  Streamflow: River or stream discharge, distinct from runoff generation.
+  SnowAccumulation: Snowfall accumulation or changes in snow mass.
+  Snowmelt: Meltwater production from snowpack.
+  GlacierMassBalance: Net glacier accumulation and ablation.
+  LandAtmosphereCoupling: Feedbacks between land surface states and atmospheric processes.
+  VegetationStress: Plant responses to water, thermal, or other stressors.
+  CarbonCycle: Carbon storage, transfer, or exchange.
+  EnergyBalance: Partitioning or conservation of energy fluxes.
+  AtmosphericCirculation: Large-scale motion and organization of the atmosphere.
+  HydrologicalCycle: Coupled water fluxes and stores across multiple system components.
+  SedimentTransport: Mobilization, movement, or deposition of sediment.
+method:
+  RemoteSensing: Observations retrieved from satellites or airborne platforms.
+  NumericalModeling: Simulation using physically based numerical models.
+  StatisticalModeling: Inference or prediction through a specified statistical model.
+  MachineLearning: Data-trained prediction or inference beyond conventional statistical fitting.
+  DeepLearning: Multilayer neural methods, a specific form of machine learning.
+  DataAssimilation: Combining observations with a model state or forecast.
+  SignalProcessing: Filtering, decomposition, or signal extraction.
+  CausalInference: Estimating causal effects with explicit identification assumptions.
+  Attribution: Quantifying the contribution of drivers to changes or events.
+  UncertaintyQuantification: Explicit quantification or propagation of uncertainty.
+  DataFusion: Integration of multiple observational sources into a shared product.
+  Downscaling: Inference at finer spatial or temporal scales.
+  TimeSeriesAnalysis: Temporal patterns, trends, or dependence in ordered observations.
+  FieldObservations: In situ measurements collected directly at field sites.
+  SensitivityAnalysis: Effect of changing model inputs or assumptions.
+  Forecasting: Prediction at future lead times with verification.
+data:
+  GRACE: Original GRACE satellite gravimetry mission.
+  GRACEFO: GRACE Follow-On mission, distinct from the original GRACE mission.
+  ERA5: ECMWF atmospheric reanalysis, including ERA5-Land when unspecified at product level.
+  CMIP6: Phase 6 of the Coupled Model Intercomparison Project.
+  SMAP: NASA Soil Moisture Active Passive mission and products.
+  MODIS: Moderate Resolution Imaging Spectroradiometer products.
+  GPM: Global Precipitation Measurement mission and associated products.
+  Landsat: Landsat mission series and products.
+  Sentinel1: Sentinel-1 synthetic aperture radar mission.
+  Sentinel2: Sentinel-2 optical mission.
+  SWOT: Surface Water and Ocean Topography mission.
+  ICESat2: Second Ice, Cloud, and land Elevation Satellite.
+  FLUXNET: Eddy covariance flux tower network or harmonized datasets.
+  WRF: Weather Research and Forecasting model.
+  CLM: Community Land Model.
+  GLDAS: Global Land Data Assimilation System.
+  GLEAM: Global Land Evaporation Amsterdam Model.
+  CHIRPS: Climate Hazards Center InfraRed Precipitation with Stations.
+  GloFAS: Global Flood Awareness System.
+region:
+  Global: Explicitly global coverage or synthesis.
+  China: China-wide or a named study site in China.
+  EastAsia: Regional East Asia beyond a documented single-country study.
+  SouthAsia: South Asian regional studies.
+  SoutheastAsia: Southeast Asian regional studies.
+  CentralAsia: Central Asian regional studies.
+  NorthAmerica: North American regional studies.
+  SouthAmerica: South American regional studies.
+  Europe: European regional studies.
+  Africa: Africa-wide or multi-region study.
+  Oceania: Oceania, Australia, or nearby Pacific islands.
+  Arctic: Arctic regional studies.
+  Antarctic: Antarctic regional studies.
+  Tropics: Tropical climate zone when it is a stated study region.
+  Sahel: The African Sahel.
+  TibetanPlateau: The Tibetan Plateau as an explicit study area.
+  Mediterranean: The Mediterranean basin.
+aliases:
+  GRACE-FO: GRACEFO
+  GRACE Follow-On: GRACEFO
+  ERA5-Land: ERA5
+  Sentinel-1: Sentinel1
+  Sentinel-2: Sentinel2
+  ICESat-2: ICESat2
+  Soil Water Content: SoilMoisture
+  Terrestrial Water Storage: TerrestrialWaterStorage
+  Land-Atmosphere Interactions: LandAtmosphereCoupling
+  Spatiotemporal Downscaling: Downscaling
+  Earth Observation: RemoteSensing
