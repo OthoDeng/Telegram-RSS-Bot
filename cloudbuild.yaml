@@ -1,0 +1,20 @@
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: [build, -t, 'asia-east1-docker.pkg.dev/$PROJECT_ID/rss-bot/rss-bot:$BUILD_ID', .]
+  - name: gcr.io/cloud-builders/docker
+    args: [run, --rm, -v, '/workspace:/workspace:ro', 'asia-east1-docker.pkg.dev/$PROJECT_ID/rss-bot/rss-bot:$BUILD_ID', python, -m, unittest, discover, -s, /workspace/tests, -v]
+  - name: gcr.io/cloud-builders/docker
+    args: [push, 'asia-east1-docker.pkg.dev/$PROJECT_ID/rss-bot/rss-bot:$BUILD_ID']
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    args:
+      - gcloud
+      - run
+      - services
+      - update
+      - rss-bot
+      - --region=asia-east1
+      - --project=$PROJECT_ID
+      - --image=asia-east1-docker.pkg.dev/$PROJECT_ID/rss-bot/rss-bot:$BUILD_ID
+      - --quiet
+options:
+  logging: CLOUD_LOGGING_ONLY
