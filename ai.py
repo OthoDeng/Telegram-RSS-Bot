@@ -57,7 +57,8 @@ def load_vocab():
 
 def parse_analysis(text, paper, vocab):
     parsed = Analysis.model_validate_json(text)
-    if not parsed.title_zh.strip() or not parsed.summary.strip():
+    has_abstract = bool(paper["abstract"])
+    if not parsed.title_zh.strip() or (has_abstract and not parsed.summary.strip()):
         raise ValueError("Missing translated title or summary")
     names = {key.casefold(): key for facet in FACETS for key in vocab[facet]}
     names.update({alias.casefold(): term for alias, term in vocab["aliases"].items()})
@@ -74,7 +75,6 @@ def parse_analysis(text, paper, vocab):
         if re.fullmatch(r"[A-Z][A-Za-z0-9]{1,39}", value.strip())
         and value.strip().casefold() not in names
     ))[:5]
-    has_abstract = bool(paper["abstract"])
     return {
         "title_zh": parsed.title_zh.strip()[:240],
         "summary": (parsed.summary.strip() if has_abstract else "来源未提供摘要。以下标签仅根据标题与元数据分类。")[:750],
@@ -133,7 +133,7 @@ class DeepSeek:
                     if event.data == "[DONE]":
                         break
                     for choice in Frame.model_validate_json(event.data).choices:
-                        if choice.delta.reasoning_content and preview:
+                        if choice.delta.reasoning_content and preview and self.thinking == "enabled":
                             reasoning = (reasoning + choice.delta.reasoning_content)[-900:]
                             await preview("DeepSeek 正在分析论文…\n\n" + reasoning)
                         if choice.delta.content:

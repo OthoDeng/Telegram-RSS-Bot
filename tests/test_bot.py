@@ -9,7 +9,7 @@ import httpx
 from pydantic import ValidationError
 from telegram import Update
 
-from ai import EXAMPLE, load_vocab, parse_analysis
+from ai import DeepSeek, EXAMPLE, load_vocab, parse_analysis
 from app import app, candidate_ids, search_terms
 from feeds import PublicResolver, fetch_feed, format_paper, identities, parse_feed, web_url
 
@@ -89,6 +89,8 @@ class PaperTests(unittest.TestCase):
         self.assertEqual(result["source_quality"], "title_only")
         self.assertEqual(result["methods"], [])
         self.assertNotIn("Unsupported claim", format_paper(atom, result))
+        empty_summary = parse_analysis(json.dumps({**EXAMPLE, "title_zh": "水与气候"}), atom, load_vocab())
+        self.assertEqual(empty_summary["source_quality"], "title_only")
         self.assertIn("Source abstract", format_paper(self.paper, None))
         self.assertIn("Water loss from soil.", format_paper(self.paper, None))
 
@@ -108,6 +110,17 @@ class PaperTests(unittest.TestCase):
 
 
 class RouteTests(unittest.IsolatedAsyncioTestCase):
+    async def test_deepseek_unreachable_uses_original_metadata(self):
+        paper, = parse_feed(RSS, "https://example.org/journal.rss")
+        with socket.socket() as reserved:
+            reserved.bind(("127.0.0.1", 0))
+            endpoint = f"https://127.0.0.1:{reserved.getsockname()[1]}"
+            async with httpx.AsyncClient(timeout=1, trust_env=False) as client:
+                provider = DeepSeek(client, "", "deepseek-flash", endpoint, "disabled")
+                result = await provider.analyze(paper)
+        self.assertIsNone(result)
+        self.assertIn("Water loss from soil.", format_paper(paper, result))
+
     async def test_local_network_blocked(self):
         async with aiohttp.ClientSession(connector=aiohttp.TCPConnector(resolver=PublicResolver())) as session:
             for host in ["127.0.0.1", "[::1]", "localhost", "2130706433"]:

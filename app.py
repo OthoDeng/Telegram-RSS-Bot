@@ -38,6 +38,10 @@ DOWNLOAD_ERRORS = (ValueError, KeyError, aiohttp.ClientError, TimeoutError, OSEr
 WINDOW = timedelta(days=3)
 
 
+class AnalysisBusy(Exception):
+    pass
+
+
 def secret(name):
     value = os.environ[name]
     if not re.fullmatch(r"[A-Za-z0-9_-]{32,256}", value):
@@ -231,7 +235,7 @@ class Service:
             result, ready = await self.enrich(paper_id, paper, draft)
             if not ready:
                 await ref.delete(**IO)
-                return False
+                raise AnalysisBusy("Another worker is analyzing the paper")
             buttons = InlineKeyboardMarkup([[
                 InlineKeyboardButton("阅读原文", url=str(web_url(paper["url"]))),
                 InlineKeyboardButton("收藏", callback_data=f"save:{paper_id}"),
