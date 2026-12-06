@@ -16,6 +16,7 @@ from google.cloud.firestore_v1.base_query import FieldFilter
 from pydantic import BaseModel, ValidationError
 from telegram import Bot, InlineKeyboardButton, InlineKeyboardMarkup, LinkPreviewOptions, Update
 from telegram.error import BadRequest, TelegramError
+from telegram.request import HTTPXRequest
 
 from ai import DeepSeek
 from feeds import (
@@ -474,11 +475,14 @@ async def lifespan(application):
     db = firestore.AsyncClient(
         project=os.getenv("GOOGLE_CLOUD_PROJECT"), database=os.getenv("FIRESTORE_DATABASE", "(default)"),
     )
-    bot = Bot(token=os.environ["TELEGRAM_BOT_TOKEN"], connect_timeout=4, read_timeout=5, write_timeout=5)
+    bot = Bot(
+        token=os.environ["TELEGRAM_BOT_TOKEN"],
+        request=HTTPXRequest(connect_timeout=4, read_timeout=5, write_timeout=5),
+    )
     async with AsyncExitStack() as stack:
         ai_http = await stack.enter_async_context(httpx.AsyncClient(timeout=12, trust_env=False))
         ai = DeepSeek(
-            ai_http, os.environ["DEEPSEEK_API_KEY"], os.environ["DEEPSEEK_MODEL"],
+            ai_http, os.environ["DEEPSEEK_API_KEY"], os.getenv("DEEPSEEK_MODEL", "deepseek-flash"),
             os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com"),
             os.getenv("DEEPSEEK_THINKING", "disabled"),
         )
