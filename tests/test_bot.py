@@ -56,6 +56,16 @@ class PaperTests(unittest.TestCase):
         self.assertEqual(paper["abstract"], "Water loss from soil.")
         self.assertEqual(article_abstract({"summary": "Journal, Volume 62, Issue 12, December 2026."}), "")
 
+    def test_empty_arxiv_channel_is_valid(self):
+        feed = b"""<?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0"><channel>
+        <title>physics.ao-ph updates on arXiv.org</title>
+        <link>https://rss.arxiv.org/rss/physics.ao-ph</link>
+        <description>Daily announcements</description>
+        <skipDays><day>Saturday</day><day>Sunday</day></skipDays>
+        </channel></rss>"""
+        self.assertEqual(parse_feed(feed, "https://rss.arxiv.org/rss/physics.ao-ph"), [])
+
     def test_doi_priority_and_search(self):
         atom, = parse_feed(ATOM, "https://example.net/journal.atom")
         self.assertEqual(identities(self.paper, "rss")[0], "doi:10.1234/abc")

@@ -117,7 +117,10 @@ async def download(session, value, validators, validator_url):
                 data.extend(chunk)
                 if len(data) > MAX_FEED_BYTES:
                     raise ValueError("Feed exceeds size limit")
-            feed = await asyncio.to_thread(parse_feed, bytes(data), str(url))
+            feed = await asyncio.to_thread(
+                parse_feed, bytes(data), str(url),
+                response.headers.get("Content-Type", "application/xml"),
+            )
             validators = {
                 outgoing: response.headers[incoming]
                 for incoming, outgoing in (("ETag", "If-None-Match"), ("Last-Modified", "If-Modified-Since"))
@@ -143,8 +146,10 @@ def article_abstract(entry):
     return ""
 
 
-def parse_feed(body, url):
-    feed = feedparser.parse(body, response_headers={"content-location": url})
+def parse_feed(body, url, content_type="application/xml"):
+    feed = feedparser.parse(body, response_headers={
+        "content-location": url, "content-type": content_type,
+    })
     if not feed.version or (feed.bozo and not feed.entries):
         raise ValueError("Invalid RSS or Atom feed")
     papers = []
